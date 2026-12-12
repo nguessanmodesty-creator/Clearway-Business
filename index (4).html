@@ -682,6 +682,8 @@ V.home=()=>{
    ['listening',"Listening","Dialogue, annonce, exposé et dictées sur des situations de bureau."],
    ['drill',"Pratique","Des centaines d'exercices générés : textes à trou, écoute, traduction, dictée, répétition orale."],
    ['phrases',"Phrases","Toutes les phrases et expressions, avec audio, traduction et recherche."],
+   ['grammar',"Grammar","12 leçons de A1 à C2 avec règles, exemples audio et mini-quiz."],
+   ['sounds',"Prononciation","Les sons difficiles, mot par mot, avec audio."],
    ['speaking',"Speaking","Prises de parole guidées de A2 à C2, avec micro et analyse automatique."],
    ['writing',"Writing","6 sujets guidés jusqu'au C2 : e-mail, procédure, proposition de projet, courrier à une filiale."],
    ['tests',"Tests","Test de niveau complet A1–C2 (5 compétences) et quiz corrigés en français."],
@@ -712,9 +714,10 @@ V.home=()=>{
     </div>
   </div>
   <div class="card" style="margin-bottom:26px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;justify-content:space-between">
-    <div><h3>${S.best?`Votre niveau estimé : ${S.best}`:'Commencez par le test de niveau'}</h3><p class="mut" style="margin:4px 0 0">${S.best?'Objectif du programme : progresser jusqu\'au niveau C2 (Expert).':'20 questions pour situer votre niveau avant de démarrer vos 6 mois (environ 15 minutes).'}</p></div>
-    <button class="btn" data-act="starttest" data-id="placement">${S.best?'Refaire le test':'Passer le test de niveau'}</button>
+    <div><h3>${S.best?`Votre niveau estimé : ${S.best}`:'Avant de commencer : testez vos 5 compétences'}</h3><p class="mut" style="margin:4px 0 0">${S.best?'Objectif du programme : progresser jusqu\'au niveau C2 (Expert).':'Reading, grammar, listening, speaking et writing sont évalués séparément, de A1 à C2 (environ 45 minutes). Vos résultats par compétence orientent ensuite votre travail.'}</p></div>
+    <button class="btn ${S.best?'':'amber'}" data-act="starttest" data-id="full">${S.best?'Refaire le test complet':'Passer le test complet (50 questions)'}</button>
   </div>
+  ${skillsBlock()}
   ${premBanner()}
   <h2>Vos rubriques</h2>
   <div class="grid">${tiles.map(t=>`<button class="card tile" data-act="nav" data-v="${t[0]}"><span class="ic">${ico(NAV.find(n=>n.id===t[0]).ic)}</span><h3>${t[1]}</h3><span class="mut small">${t[2]}</span></button>`).join('')}</div>
@@ -1160,19 +1163,32 @@ const G2=[
  Q("Little ___ they realise that the backups had been corrupted.","did",["do","had","have"],"« Little » en tête de phrase impose l'inversion : did they realise.","C2"),
  Q("It is high time the organisation ___ its retention policy.","reviewed",["reviews","will review","has reviewed"],"« It is high time » + prétérit.","C2")];
 const SPKT=[
+ {l:'A2',t:'rep',s:"I work in the archive department."},
  {l:'B1',t:'rep',s:"Could you tell me where the audit report is stored?"},
  {l:'B2',t:'rep',s:"We have been coordinating the migration since the beginning of the year."},
  {l:'C1',t:'rep',s:"Had the retention schedule been enforced, the organisation would have avoided these penalties."},
  {l:'C2',t:'rep',s:"Notwithstanding the unprecedented scrutiny, the custodians were unequivocal about the provenance of the collection."},
+ {l:'C2',t:'rep',s:"The more rigorously records are appraised, the less likely it is that anything essential will be lost."},
  {l:'C1',t:'free',p:"Speak for about one minute: should companies keep every email forever? Give arguments for and against, and a conclusion."},
  {l:'C2',t:'free',p:"Speak for one to two minutes: « Technology cannot replace human judgement in deciding what is worth preserving. » To what extent do you agree?"}];
 const WTASK="Your regional manager has questioned the cost of archiving. Write a persuasive reply (at least 180 words) in which you defend the investment, anticipate objections and propose a compromise.";
+const WR=[
+ {l:'A2',t:'rw',p:"Put in the past: « She files the documents. »",s:"She filed the documents."},
+ {l:'B1',t:'rw',p:"Make it passive: « They keep the records in a vault. »",s:"The records are kept in a vault."},
+ {l:'B1',t:'rw',p:"Reported speech: He said, « I will call you. »",s:"He said that he would call me."},
+ {l:'B2',t:'rw',p:"Rewrite with « Unless »: « If you don't sign, we can't start. »",s:"Unless you sign, we can't start."},
+ {l:'B2',t:'rw',p:"Rewrite with « Although »: « The report was late, but it was accurate. »",s:"Although the report was late, it was accurate."},
+ {l:'C1',t:'rw',p:"Begin with « Not only »: « They lost the file and they failed to report it. »",s:"Not only did they lose the file, but they also failed to report it."},
+ {l:'C1',t:'rw',p:"Begin with « Had »: « If we had checked the logs, we would have found the error. »",s:"Had we checked the logs, we would have found the error."},
+ {l:'C2',t:'rw',p:"Begin with « Under no circumstances »: « You must never share this password. »",s:"Under no circumstances must you share this password."},
+ {l:'B2',t:'ex',min:60,p:"Write a short email (at least 60 words) to a colleague explaining that a file is missing and asking for help."},
+ {l:'C2',t:'ex',min:180,p:WTASK}];
 const FT={i:-1,st:[],lg:{},sp:{},sj:0,pl:0,wr:0,saved:false};
 const rl=id=>READINGS.find(x=>x.id===id),ll=id=>LISTENS.find(x=>x.id===id);
-const lvlIdx=a=>{let r=0;for(let k=0;k<6;k++){const g=a.filter(x=>x.l===LV[k]);if(!g.length)continue;if(g.filter(x=>x.ok).length/g.length>=.6)r=k;else break;}return r;};
-function ftBuild(){FT.i=0;FT.sj=0;FT.pl=0;FT.wr=0;FT.saved=false;FT.lg={reading:[],grammar:[],listening:[]};FT.sp={rep:[],free:[]};
+const lvlIdx=a=>{/*seuil 50 %*/let r=0;for(let k=0;k<6;k++){const g=a.filter(x=>x.l===LV[k]);if(!g.length)continue;if(g.filter(x=>x.ok).length/g.length>=.5)r=k;else break;}return r;};
+function ftBuild(){FT.i=0;FT.sj=0;FT.pl=0;FT.wj=0;FT.wl=[];FT.we=[];FT.saved=false;FT.lg={reading:[],grammar:[],listening:[]};FT.sp={rep:[],free:[]};
   FT.st=[...['r1','r2','r3','r4','r5'].map(id=>({k:'reading',id})),{k:'grammar'},...['l1','l2','l3','l4','l5'].map(id=>({k:'listening',id})),{k:'speaking'},{k:'writing'}];}
-TESTS.unshift({id:'full',title:"Test de niveau complet · 5 compétences",desc:"Reading, grammar, listening, speaking et writing, de A1 à C2 (Expert). Résultat par compétence et niveau global.",qs:new Array(64).fill(0),time:"≈ 50 min",lv:"A1–C2"});
+TESTS.unshift({id:'full',title:"Test de niveau complet · 5 compétences",desc:"Reading, grammar, listening, speaking et writing, de A1 à C2 (Expert). Résultat par compétence et niveau global.",qs:new Array(50).fill(0),time:"≈ 45 min",lv:"A1–C2"});
 const _st=A.starttest;
 A.starttest=t=>{if(t.dataset.id==='full'){ftBuild();S.view='fulltest';render(true);}else _st(t);};
 function ftDone(k,res,box){res.log.forEach(l=>FT.lg[k].push({l:l.it.l,ok:l.ok}));const a=document.getElementById('again');if(a)a.remove();box.innerHTML='<button class="btn" data-act="ftnext" style="margin-top:14px">Continuer le test</button>';}
@@ -1181,40 +1197,41 @@ V.fulltest=()=>{
   if(!F.st.length){ftBuild();F.i=-1;}
   if(F.i<0){
     el.innerHTML=head("Test de niveau complet","Évaluez vos 5 compétences, du niveau A1 jusqu'au C2 (Expert).")+
-    `<div class="card" style="max-width:760px"><ul class="benefits"><li><b>Reading</b> : 5 textes, de A2 à C2.</li><li><b>Grammar</b> : 24 questions, de A1 à C2.</li><li><b>Listening</b> : 5 enregistrements, 2 écoutes maximum chacun.</li><li><b>Speaking</b> : 4 phrases à répéter et 2 prises de parole libres (micro conseillé, sinon tapez votre réponse).</li><li><b>Writing</b> : une réponse écrite de 180 mots, évaluée par analyse automatique.</li></ul>
+    `<div class="card" style="max-width:760px"><ul class="benefits"><li><b>Reading</b> : 10 questions sur 5 textes, de A2 à C2.</li><li><b>Grammar</b> : 12 questions, de A1 à C2.</li><li><b>Listening</b> : 10 questions sur 5 enregistrements (2 écoutes maximum).</li><li><b>Speaking</b> : 8 tâches (6 phrases à répéter, 2 prises de parole libres).</li><li><b>Writing</b> : 10 tâches (8 transformations de phrases, 1 e-mail, 1 essai).</li></ul><p><b>Total : 50 questions.</b></p>
     <p class="small mut">Durée : environ 50 minutes. Installez-vous au calme avec un casque. Le test s'arrête à votre niveau réel : certaines questions seront très difficiles, c'est normal.</p>
     <button class="btn" data-act="ftstart">Commencer</button></div>`;return;}
   if(!s){return ftResult(el);}
   const bar=`<div class="tabs">${SK.map(k=>`<span class="chip ${s.k===k.toLowerCase()?'on':''}">${k}</span>`).join('')}</div><div class="bar" style="margin-bottom:18px"><i style="width:${F.i/F.st.length*100}%"></i></div>`;
   if(s.k==='reading'){const r=rl(s.id);
     el.innerHTML=bar+`<div class="split"><div class="text">${esc(r.text)}</div><div class="card"><h2>Questions</h2><div id="quiz"></div></div></div>`;
-    runQuiz($('#quiz'),r.qs.map(q=>({...q,l:r.lv})),{onFinish:(res,b)=>ftDone('reading',res,b)});
+    runQuiz($('#quiz'),r.qs.slice(0,2).map(q=>({...q,l:r.lv})),{onFinish:(res,b)=>ftDone('reading',res,b)});
   }else if(s.k==='grammar'){
-    const qs=[...PLACEMENT,...G2].sort((a,b)=>LV.indexOf(a.l)-LV.indexOf(b.l));
+    const qs=LV.flatMap(l=>[...PLACEMENT,...G2].filter(q=>q.l===l).slice(0,2));
     el.innerHTML=bar+`<div class="card" style="max-width:760px" id="quiz"></div>`;
     runQuiz($('#quiz'),qs,{onFinish:(res,b)=>ftDone('grammar',res,b)});
   }else if(s.k==='listening'){const x=ll(s.id);
     el.innerHTML=bar+`<div class="split"><div class="card"><p>Écoutez l'enregistrement (2 écoutes maximum), puis répondez.</p><div class="row"><button class="btn" data-act="ftplay">${ico('speaker')} Écouter</button><span id="ftpl" class="small mut"></span></div></div><div class="card"><h2>Questions</h2><div id="quiz"></div></div></div>`;
-    runQuiz($('#quiz'),x.qs.map(q=>({...q,l:x.lv})),{onFinish:(res,b)=>ftDone('listening',res,b)});
+    runQuiz($('#quiz'),x.qs.slice(0,2).map(q=>({...q,l:x.lv})),{onFinish:(res,b)=>ftDone('listening',res,b)});
   }else if(s.k==='speaking'){const t=SPKT[F.sj];
     el.innerHTML=bar+`<div class="card" style="max-width:760px"><span class="small mut">Tâche ${F.sj+1} sur ${SPKT.length}</span>
     ${t.t==='rep'?`<h3 style="margin:8px 0">Écoutez le modèle, puis répétez la phrase</h3><div class="model">${esc(t.s)}</div>`:`<h3 style="margin:8px 0">Expression libre</h3><p class="text" style="font-size:18px">${esc(t.p)}</p>`}
     <div class="row" style="margin:12px 0">${t.t==='rep'?`<button class="btn ghost sm" data-act="say" data-say="${esc(t.s)}">${ico('speaker')} Modèle</button>`:''}<button class="btn amber sm" data-act="mic" data-ta="fts" data-c="${t.t==='free'?1:0}">${ico('mic')} Parler / Stop</button></div>
     <textarea id="fts" style="min-height:120px" placeholder="Votre voix est transcrite ici (ou tapez ce que vous dites)"></textarea>
     <div class="row" style="margin-top:12px"><button class="btn" data-act="ftspeak">Valider</button></div></div>`;
-  }else{
-    el.innerHTML=bar+`<div class="card" style="max-width:760px"><h3>Writing</h3><p class="text" style="font-size:18px">${esc(WTASK)}</p><textarea id="ftw" style="min-height:260px" placeholder="Écrivez votre réponse en anglais…"></textarea>
-    <div class="row" style="justify-content:space-between;margin-top:10px"><span id="ftwc" class="small mut">0 / 180 mots</span><button class="btn" data-act="ftwrite">Terminer le test</button></div></div>`;
+  }else{const w=WR[F.wj];
+    el.innerHTML=bar+`<div class="card" style="max-width:760px"><span class="small mut">Writing · tâche ${F.wj+1} sur ${WR.length}</span><p class="text" style="font-size:18px;margin:10px 0">${esc(w.p)}</p>
+    <textarea id="ftw" style="min-height:${w.t==='ex'?240:70}px" placeholder="Écrivez en anglais…"></textarea>
+    <div class="row" style="justify-content:space-between;margin-top:10px"><span id="ftwc" class="small mut">${w.t==='ex'?'0 / '+w.min+' mots':''}</span><button class="btn" data-act="ftwrite">${F.wj+1>=WR.length?'Terminer le test':'Valider'}</button></div></div>`;
   }
 };
 function ftResult(el){
   const F=FT,fr=F.sp.free.length?F.sp.free.reduce((a,b)=>a+b,0)/F.sp.free.length:0;
-  const sk=[["Reading",lvlIdx(F.lg.reading)],["Grammar",lvlIdx(F.lg.grammar)],["Listening",lvlIdx(F.lg.listening)],["Speaking",Math.round((lvlIdx(F.sp.rep)+fr)/2)],["Writing",F.wr]];
+  const sk=[["Reading",lvlIdx(F.lg.reading)],["Grammar",lvlIdx(F.lg.grammar)],["Listening",lvlIdx(F.lg.listening)],["Speaking",Math.round((lvlIdx(F.sp.rep)+fr)/2)],["Writing",Math.round((lvlIdx(F.wl)+(F.we.length?F.we.reduce((x,y)=>x+y,0)/F.we.length:0))/2)]];
   const o=Math.max(0,Math.min(5,Math.round(sk.reduce((a,b)=>a+b[1],0)/5))),L=LV[o];
   const weak=sk.slice().sort((a,b)=>a[1]-b[1])[0][0];
   const adv={A1:"Reprenez les bases : thème Documents, e-mails courts et phrases simples au présent.",A2:"Consolidez le passé, les questions et la politesse, avec les thèmes Documents et Archivage.",B1:"Vous vous faites comprendre. Travaillez la précision : passif, conditionnels, connecteurs.",B2:"Niveau opérationnel. Visez le C1 avec les textes C1, les structures avancées et le thème Expert.",C1:"Niveau avancé. Pour le C2, travaillez les nuances, les inversions et l'argumentation longue.",C2:"Niveau Expert (C2). Entretenez-le avec les textes et audios C2, l'essai argumentatif et les tâches Speaking C2."}[L];
-  const all=[...F.lg.reading,...F.lg.grammar,...F.lg.listening,...F.sp.rep];
-  if(!F.saved){F.saved=true;S.best=L;S.tests.push({title:"Test de niveau complet",score:all.filter(x=>x.ok).length,total:all.length,note:"Niveau global "+L});}
+  const all=[...F.lg.reading,...F.lg.grammar,...F.lg.listening,...F.sp.rep,...F.wl];
+  if(!F.saved){F.saved=true;S.best=L;S.skills=Object.fromEntries(sk.map(a=>[a[0],LV[a[1]]]));store.set('skills_v1',JSON.stringify({s:S.skills,b:L}));S.tests.push({title:"Test de niveau complet",score:all.filter(x=>x.ok).length,total:all.length,note:"Niveau global "+L});}
   el.innerHTML=head("Votre résultat","Estimation du niveau CECRL pour chaque compétence.")+
   `<div class="card" style="background:var(--ultra-tint);border-color:#BBD6DC;max-width:760px"><div class="row" style="gap:22px"><div class="score">${L}</div><div><h3>${L==='C2'?'Niveau Expert (C2)':L==='C1'?'Niveau avancé (C1)':'Niveau global : '+L}</h3><p class="small mut" style="margin:0">Moyenne de vos 5 compétences</p></div></div>
   <div style="margin-top:16px">${sk.map(a=>`<div class="row" style="margin-bottom:8px"><span style="width:84px"><b>${a[0]}</b></span><div class="bar" style="flex:1"><i style="width:${(a[1]+1)/6*100}%"></i></div><span class="lv lv-${LV[a[1]][0]}">${LV[a[1]]}</span></div>`).join('')}</div>
@@ -1230,9 +1247,11 @@ Object.assign(A,{
   if(REC)REC.stop();const t=SPKT[FT.sj],txt=$('#fts').value;
   if(t.t==='rep')FT.sp.rep.push({l:t.l,ok:acc(t.s,txt)>=.75});else FT.sp.free.push(proScore(txt,70).i);
   FT.sj++;if(FT.sj>=SPKT.length)FT.i++;render(true);},
- ftwrite:()=>{const txt=$('#ftw').value;if(txt.trim().split(/\s+/).length<25){toast("Écrivez au moins 25 mots.");return;}FT.wr=proScore(txt,180).i;FT.i++;render(true);}
+ ftwrite:()=>{const w=WR[FT.wj],txt=$('#ftw').value;
+  if(w.t==='rw')FT.wl.push({l:w.l,ok:acc(w.s,txt)>=.75});else{if(txt.trim().split(/\s+/).length<20){toast("Écrivez au moins 20 mots.");return;}FT.we.push(proScore(txt,w.min).i);}
+  FT.wj++;if(FT.wj>=WR.length)FT.i++;render(true);}
 });
-document.addEventListener('input',e=>{if(e.target.id==='ftw'){const n=(e.target.value.trim().match(/\b[\w'’-]+\b/g)||[]).length;$('#ftwc').textContent=n+' / 180 mots';}});
+document.addEventListener('input',e=>{if(e.target.id==='ftw'){const n=(e.target.value.trim().match(/\b[\w'’-]+\b/g)||[]).length;const w=WR[FT.wj];if(w&&w.t==='ex')$('#ftwc').textContent=n+' / '+w.min+' mots';}});
 
 /* ===== EXTENSION 2 : expressions, thèmes juridique/opérations, générateur d'exercices (Pratique) ===== */
 CONFIG.free.drill=['1'];
@@ -1530,6 +1549,74 @@ V.phrases=()=>{$('#view').innerHTML=head("Phrases & expressions","Toutes les phr
   `<div class="row" style="margin-bottom:14px"><input type="text" id="phq" placeholder="Rechercher…" value="${esc(S.ph.q)}" style="flex:1;min-width:220px">${[['all','Toutes'],['tr','Expressions traduites']].map(f=>`<button class="chip ${S.ph.f===f[0]?'on':''}" data-act="phf" data-f="${f[0]}">${f[1]}</button>`).join('')}</div><div id="phl">${phList()}</div>`;};
 Object.assign(A,{phf:t=>{S.ph.f=t.dataset.f;S.ph.n=40;render();},phmore:()=>{S.ph.n+=40;$('#phl').innerHTML=phList();}});
 document.addEventListener('input',e=>{if(e.target.id==='phq'){S.ph.q=e.target.value;S.ph.n=40;$('#phl').innerHTML=phList();}});
+
+/* --- Données supplémentaires par rubrique --- */
+SPEAK.push(
+ {id:'s7',lv:'A2',min:30,p:"Describe your workplace: what can you see, and who works there?",ph:["There is… / There are…","On the left, …","I usually work with…"]},
+ {id:'s8',lv:'B1',min:60,p:"Tell us about a problem you solved at work and what you learned.",ph:["The problem was that…","In the end, I managed to…","What I learned is…"]},
+ {id:'s9',lv:'B2',min:90,p:"Should employees be allowed to work from home permanently? Give your opinion.",ph:["On the one hand… on the other hand…","From my point of view,","That said,"]},
+ {id:'s10',lv:'C1',min:110,p:"You are leading a meeting: introduce a new retention policy and handle two objections.",ph:["Let me outline the key changes…","I appreciate your concern; however,…","To address that point,…"]},
+ {id:'s11',lv:'C2',min:140,p:"Argue for or against: « Organisations should be legally obliged to delete personal data after a fixed period. »",ph:["It could be argued that…","This is not to say that…","Weighing both sides,…"]},
+ {id:'s12',lv:'C2',min:140,p:"Give a short, persuasive talk to new recruits on why meticulous record-keeping matters.",ph:["Imagine for a moment…","The stakes are higher than they appear.","Let me leave you with one thought:"]});
+DICTATION.push("The archive is open from eight until five.","Please return the file to the correct shelf.","Every record must be labelled and dated.","The auditor requested access to the old contracts.","We have been digitising these papers for months.","Unless the licence is renewed, the software will stop working.","The committee has deferred its decision pending further evidence.","Had the safeguards been in place, the breach would never have occurred.");
+TESTS.push(
+ {id:'tg1',title:"Grammar B1 · Temps et formes",desc:"Passé, present perfect, passif et conditionnel, avec corrections.",time:"4 min",lv:"B1",qs:[
+  Q("She ___ in this office since 2019.","has worked",["worked","works","is working"],"Depuis + date : present perfect.","B1"),
+  Q("The files ___ yesterday.","were moved",["moved","are moved","have move"],"Passif au prétérit.","B1"),
+  Q("If I ___ more time, I would check everything.","had",["have","will have","would have"],"Second conditionnel.","B1"),
+  Q("He asked me where ___.","the archive was",["was the archive","is the archive","the archive is"],"Ordre sujet-verbe dans l'interrogative indirecte.","B1"),
+  Q("We ___ the report by Friday.","must finish",["must to finish","must finishing","musts finish"],"Modal + base verbale.","B1")]},
+ {id:'tv1',title:"Vocabulaire C1 · Expert",desc:"Lexique avancé de la gouvernance documentaire.",time:"4 min",lv:"C1",qs:[
+  Q("To « mitigate » a risk means to…","reduce its effect",["ignore it","increase it","transfer it abroad"],"Mitigate = atténuer.","C1"),
+  Q("« Provenance » refers to a document's…","origin and history",["price","size","colour"],"Provenance = origine.","C1"),
+  Q("An « onerous » rule is…","burdensome",["optional","helpful","short"],"Onerous = lourd, contraignant.","C1"),
+  Q("To « substantiate » a claim is to…","support it with evidence",["cancel it","repeat it","hide it"],"Étayer.","C1"),
+  Q("« Notwithstanding » means…","in spite of",["because of","before","instead of"],"Malgré.","C1")]},
+ {id:'tc1',title:"Expressions de réunion · B2",desc:"Expressions de la négociation et des réunions.",time:"3 min",lv:"B2",qs:[
+  Q("« Let's take this offline » means…","Let's discuss it after the meeting",["Let's turn off the internet","Let's cancel it","Let's vote now"],"Hors réunion.","B2"),
+  Q("« To meet someone halfway » means…","to compromise",["to arrive early","to walk together","to refuse"],"Faire un compromis.","B2"),
+  Q("« A deal-breaker » is…","a condition that ends negotiations",["a cheap offer","a small gift","a lawyer"],"Point rédhibitoire.","B2"),
+  Q("« To keep someone in the loop » is to…","keep them informed",["exclude them","pay them","surprise them"],"Tenir informé.","B2")]});
+
+/* ===== EXTENSION 6 : niveau par compétence avant de commencer, rubriques Grammar et Prononciation ===== */
+try{const j=JSON.parse(store.get('skills_v1')||'null');if(j){S.skills=j.s;S.best=j.b;}}catch(e){}
+CONFIG.free.gram=['g1','g2'];
+NAV.splice(8,0,{id:'grammar',label:'Grammar',ic:'tests'},{id:'sounds',label:'Prononciation',ic:'speaker'});
+function skillsBlock(){if(!S.skills)return '';const M={Reading:'reading',Grammar:'grammar',Listening:'listening',Speaking:'speaking',Writing:'writing'};
+ return `<div class="card" style="margin-bottom:26px"><h3>Votre niveau par compétence</h3>${Object.entries(S.skills).map(([k,l])=>`<div class="row" style="margin:8px 0"><span style="width:84px"><b>${k}</b></span><div class="bar" style="flex:1"><i style="width:${(LV.indexOf(l)+1)/6*100}%"></i></div><span class="lv lv-${l[0]}">${l}</span><button class="btn ghost sm" data-act="nav" data-v="${M[k]}">Travailler</button></div>`).join('')}</div>`;}
+const _st2=A.starttest;A.starttest=t=>{if(t.dataset.id==='placement'){ftBuild();S.view='fulltest';render(true);}else _st2(t);};
+const GL=[
+ {id:'g1',lv:'A1',t:"To be et there is / there are",r:"I am, you are, he/she/it is, we/they are. On dit « there is » + singulier et « there are » + pluriel.",ex:["There are three boxes on the shelf.","The file is in the drawer."],qs:[["There ___ two files on the desk.","are",["is","am","be"]],["She ___ the archivist.","is",["are","am","be"]]]},
+ {id:'g2',lv:'A2',t:"Présent simple et présent continu",r:"Présent simple : habitudes (I file documents every day). Présent continu : action en cours (I am filing documents now).",ex:["I scan ten pages every hour.","She is cleaning the archive right now."],qs:[["She ___ the archive right now.","is cleaning",["cleans","clean","cleaned"]],["He ___ to work by bus every day.","goes",["is going","go","going"]]]},
+ {id:'g3',lv:'A2',t:"Prétérit (past simple)",r:"Verbes réguliers : verbe + ed (moved). Irréguliers à connaître : went, saw, took, made, found. Négation : didn't + base verbale.",ex:["We moved the boxes yesterday.","I didn't find the contract."],qs:[["Yesterday we ___ the whole room.","cleaned",["clean","cleaning","have clean"]],["She ___ the file last week.","found",["finded","find","has found"]]]},
+ {id:'g4',lv:'B1',t:"Present perfect",r:"have/has + participe passé. Pour une action liée au présent, avec « for » (durée) et « since » (point de départ).",ex:["I have worked here since 2020.","They have lived in Abidjan for ten years."],qs:[["I ___ here for three years.","have worked",["worked","work","am working"]],["She has been here ___ Monday.","since",["for","from","during"]]]},
+ {id:'g5',lv:'B1',t:"Conditionnels 0, 1 et 2",r:"0 : If + présent, présent (vérité générale). 1 : If + présent, will (probable). 2 : If + prétérit, would (irréel).",ex:["If it rains, we will move the boxes inside.","If I had more time, I would check everything."],qs:[["If it rains, we ___ the boxes inside.","will move",["would move","moved","move to"]],["If I ___ you, I would ask for help.","were",["am","will be","was being"]]]},
+ {id:'g6',lv:'B1',t:"Le passif",r:"be + participe passé. On l'emploie quand l'auteur de l'action est inconnu ou sans importance.",ex:["The records are kept in a vault.","The contract was signed yesterday."],qs:[["The records ___ by the clerk.","are kept",["keep","are keeping","kept"]],["The files ___ last night.","were destroyed",["destroyed","are destroy","have destroy"]]]},
+ {id:'g7',lv:'B2',t:"Discours rapporté",r:"On recule d'un temps : present → past, will → would, can → could. Pronoms et repères de temps changent aussi.",ex:["He said that he would call me.","She told us she had finished."],qs:[["He said, « I will come. » → He said he ___ come.","would",["will","shall","did"]],["She asked if I ___ the report.","had read",["have read","read it","was reading"]]]},
+ {id:'g8',lv:'B2',t:"Propositions relatives",r:"who pour les personnes, which pour les choses, that pour les deux. « whose » exprime la possession.",ex:["The clerk who works here is helpful.","The file, which I need, is missing."],qs:[["The clerk ___ works here is helpful.","who",["which","whose","what"]],["The manager ___ office is upstairs is away.","whose",["who","which","that"]]]},
+ {id:'g9',lv:'C1',t:"Inversion après adverbes négatifs",r:"Never, rarely, seldom, hardly, not only, under no circumstances : auxiliaire avant le sujet.",ex:["Rarely do we see such care.","Not only did they lose it, but they also hid it."],qs:[["Never ___ such a mess.","have I seen",["I have seen","I saw","did I seen"]],["Hardly ___ arrived when the phone rang.","had she",["she had","did she","she has"]]]},
+ {id:'g10',lv:'C1',t:"Wish, if only et conditionnels mixtes",r:"wish + past perfect pour un regret passé. Conditionnel mixte : If + past perfect, would + base (passé qui agit sur le présent).",ex:["I wish I had made a backup.","If we had acted earlier, we would be safe now."],qs:[["I wish I ___ the backup yesterday.","had made",["made","would make","have made"]],["If we had acted earlier, we ___ safe now.","would be",["would have been","will be","are"]]]},
+ {id:'g11',lv:'C2',t:"Subjonctif et formules de style",r:"Après suggest, insist, recommend, demand + that : base verbale sans -s. Formules : It is essential that he be present.",ex:["I suggest that she review the file.","It is vital that every copy be signed."],qs:[["I suggest that she ___ the file.","review",["reviews","reviewed","will review"]],["It is essential that he ___ present.","be",["is","was","being"]]]},
+ {id:'g12',lv:'C2',t:"Phrases clivées et emphase",r:"What + sujet + verbe + is… ou It is… that… pour mettre en relief un élément de la phrase.",ex:["What we need is a clear policy.","It was the delay that caused the problem."],qs:[["___ we need is a clear policy.","What",["That","Which","How"]],["It was the delay ___ caused the problem.","that",["what","who","where"]]]}];
+S.gr={id:'g1'};
+V.grammar=()=>{const g=GL.find(x=>x.id===S.gr.id);
+ $('#view').innerHTML=head("Grammar","12 leçons de A1 à C2 : la règle, des exemples audio et un mini-quiz corrigé.")+
+ `<div class="tabs">${GL.map(x=>`<button class="chip ${x.id===g.id?'on':''}" data-act="gsel" data-id="${x.id}">${x.lv} · ${x.t.split(' ')[0]}${lk('gram',x.id)}</button>`).join('')}</div>
+ <div class="split"><div class="card">${lvBadge(g.lv)}<h2 style="margin:10px 0">${esc(g.t)}</h2><p>${esc(g.r)}</p>${g.ex.map(e=>`<div class="row" style="margin:8px 0"><button class="iconbtn" style="width:34px;height:34px" data-act="say" data-say="${esc(e)}" aria-label="Écouter">${ico('speaker')}</button><span style="font-family:var(--serif);font-size:17px">${esc(e)}</span></div>`).join('')}</div>
+ <div class="card"><h2>Mini-quiz</h2><div id="quiz"></div></div></div>`;
+ runQuiz($('#quiz'),g.qs.map(q=>Q(q[0],q[1],q[2],g.r,g.lv)),{});};
+A.gsel=t=>{if(isLocked('gram',t.dataset.id))return paywall('Cette leçon de grammaire');S.gr.id=t.dataset.id;render();};
+const SND=[
+ ["/ɪ/ et /iː/","ship · sheep","ship, sheep, bit, beat, live, leave"],
+ ["/θ/ et /s/","think · sink","think, sink, thank, sank, thought, sort"],
+ ["Le son /ð/","this · that","this, that, these, those, rather, together"],
+ ["/æ/ et /e/","bad · bed","bad, bed, man, men, pan, pen"],
+ ["Terminaisons -ed","/t/ /d/ /ɪd/","worked, filed, wanted, needed, stopped, recorded"],
+ ["Accent de mot","record (nom) / record (verbe)","record, present, permit, increase, export, object"],
+ ["Lettres muettes","knife, write, listen","knife, write, listen, receipt, schedule, colleague"],
+ ["Dates et ordinaux","thirteenth · thirtieth","thirteenth, thirtieth, fifth, twelfth, sixth, twentieth"]];
+V.sounds=()=>{$('#view').innerHTML=head("Prononciation","8 pièges classiques pour francophones. Écoutez chaque mot, puis répétez-le avec le micro dans Speaking.")+
+ `<div class="grid">${SND.map(s=>`<div class="card"><h3>${esc(s[0])}</h3><p class="small mut">${esc(s[1])}</p><div class="row" style="flex-wrap:wrap;gap:8px">${s[2].split(', ').map(w=>`<button class="btn ghost sm" data-act="say" data-say="${esc(w)}">${ico('speaker')} ${esc(w)}</button>`).join('')}</div></div>`).join('')}</div>`;};
 
 render(false);
 </script>
